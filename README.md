@@ -1,106 +1,104 @@
 # Food Truck Finder
 
-## 🌟 Introduction
-Welcome to Food Truck Finder! Our platform is designed to help you discover the best street food options, particularly food trucks, in San Francisco. Whether you're a local foodie or a visitor exploring the city, Food Truck Finder has got you covered.
+[![CI](https://github.com/wubeZ/food_truck_finder/actions/workflows/ci.yml/badge.svg)](https://github.com/wubeZ/food_truck_finder/actions/workflows/ci.yml)
 
-For a detailed walkthrough of this project, check out my Medium post: [Exploring San Francisco’s Street Food Scene with Food Truck Finder](https://medium.com/@wubshet/exploring-san-franciscos-street-food-scene-with-food-truck-finder-2c2a6c05f954).
+Food Truck Finder is a website that shows the food trucks and carts closest to you in San Francisco, what they sell, and where they park on a map. It uses the city's public permit records.
 
+Under the hood it is a Django app that stores the city's permit data in MongoDB and finds the nearest trucks with a geospatial query.
 
-## 🎯 Problem Statement
-San Francisco boasts a vibrant street food scene with numerous food trucks offering a variety of delicious cuisines. However, finding these hidden gems can be challenging, especially for newcomers or those unfamiliar with the city's layout. Food Truck Finder aims to solve this problem by providing a convenient way to locate and explore food trucks across San Francisco.
+![Details page with the truck's food items and a map of where it parks](docs/screenshots/details.png)
 
-San Francisco's food truck open dataset (csv) is included in this [repo](https://github.com/wubeZ/food_truck_finder/blob/main/food_truck_finder/data/food-truck-data.csv). 
+| Home page | Trucks near you |
+| --- | --- |
+| ![Home page with location and name search](docs/screenshots/home.png) | ![Search results for the six closest trucks](docs/screenshots/nearby.png) |
 
-## ⚙️ Tech Stack Used
+## Quick start
 
-- **Django**: A powerful web framework for building robust web applications.
-- **MongoDB**: A flexible and scalable NoSQL database for storing and managing data.
-- **Leaflet.js**: An open-source JavaScript library for interactive maps, allowing users to visualize food truck locations.
-- **Pytest**: A testing framework for writing and executing unit tests to ensure code quality and reliability.
+You need [Docker](https://docs.docker.com/get-docker/) with Docker Compose.
 
-## 🏃‍♂️ How to Run
+```bash
+git clone https://github.com/wubeZ/food_truck_finder.git
+cd food_truck_finder
+docker compose up --build
+```
 
-To run Food Truck Finder locally, follow these steps:
+Open http://localhost:8000. Compose starts MongoDB, imports the bundled data, and serves the app. Stop it with `docker compose down`.
 
-1. **Clone the Repository**: Clone the Food Truck Finder repository to your local machine.
-   ```bash
-   git clone https://github.com/wubeZ/food_truck_finder.git
-   ```
-2. **Create a Virtual Environment**: Set up a virtual environment for the project to isolate dependencies.
-   ```bash
-   python -m venv env
-   ```
-3. **Activate the Virtual Environment**: Activate the virtual environment to install and run dependencies locally.
+### Without Docker
 
-   - On Windows:
-    ```bash
-      .\env\Scripts\activate
-    ```
-   - On MacOS/Linux:
-    ```bash
-      source env/bin/activate
-    ```
-4. **Install Dependencies**: Install the required dependencies using the provided requirements.txt file.
-   ```bash
-   pip install -r requirements.txt
-   ```
-5. **Set Up MongoDB Atlas**: Create a MongoDB Atlas account and obtain the MongoDB URI. Replace the placeholder values in the `.env.example` file with your actual MongoDB URI and any other required environment variables. Rename the file to `.env`.
-6. **Import Data into MongoDB**: Use custom commands to import food truck data from a CSV file into MongoDB.
-   ```bash
-   cd food_truck_finder
-   python manage.py import_csv
-   ```
-7. **Run the Application**: Start the Django development server to run the Food Truck Finder application.
-   ```bash
-   python manage.py runserver
-   ```
-Open your web browser and navigate to http://localhost:8000 to access Food Truck Finder.
+You need Python 3.12 or newer and a running MongoDB (local or [MongoDB Atlas](https://www.mongodb.com/atlas)).
 
+```bash
+python -m venv .venv
+source .venv/bin/activate        # On Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env             # then set MONGO_URL if MongoDB is not on localhost:27017
+cd food_truck_finder
+python manage.py import_csv
+python manage.py runserver
+```
 
-## 📸 Screen Shot Preview
+Open http://localhost:8000.
 
-- **🏠 Home Page**:
-  <div style="display:flex; justify-content: center;">
-    <img src="https://github.com/wubeZ/food_truck_finder/blob/main/design/homepage1_design.png" alt="Home Page 1" width="400" height="300">
-    <img src="https://github.com/wubeZ/food_truck_finder/blob/main/design/homepage2_design.png" alt="Home Page 2" width="400" height="300">
-  </div>
-  
-- **📝 Details Page**:
-  <div style="text-align:center;">
-    <img src="https://github.com/wubeZ/food_truck_finder/blob/main/design/details_design.png" alt="Details Page" width="400" height="300">
-  </div>
-  
-- **🔍 Search Result Page**:
-  <div style="text-align:center;">
-    <img src="https://github.com/wubeZ/food_truck_finder/blob/main/design/search_results_design.png" alt="Search Result Page" width="400" height="300">
-  </div>
+## How it works
 
-- **🚨 Error Page**:
-  <div style="text-align:center;">
-    <img src="https://github.com/wubeZ/food_truck_finder/blob/main/design/error_design.png" alt="Error Page" width="400" height="300">
-  </div>
+- **Data.** `food_truck_finder/data/food-truck-data.csv` is a copy of San Francisco's [Mobile Food Facility Permit](https://data.sf.gov/Economy-and-Community/Mobile-Food-Facility-Permit/rqzj-sfat) dataset, added to the repo in March 2024. `python manage.py import_csv` skips rows without coordinates, splits the food items and opening hours into lists, and replaces the `food_truck` collection in one step. It reads the whole file before deleting anything, so a bad file leaves the existing data in place.
+- **Near My Location.** The browser asks for your location, and the app runs a MongoDB `$geoNear` query on a 2dsphere index. It returns the six closest trucks with an `APPROVED` permit, sorted by distance.
+- **Search by name.** A case-insensitive partial match, so "leo" finds "Leo's Hot Dogs".
+- **Details page.** Shows the truck's address, permit, food items and hours, and a [Leaflet](https://leafletjs.com/) map with OpenStreetMap tiles. If you share your location and are within 50 km, the map shows you too.
 
+The code lives in `food_truck_finder/`. The views and model are in `food_trucks/`, and the import and parsing code is in `utils/`.
 
+## Loading current city data
 
+The import command takes any CSV export of the dataset:
 
-## 🛠️ Workflow
+```bash
+curl -L -o latest.csv "https://data.sf.gov/api/views/rqzj-sfat/rows.csv?accessType=DOWNLOAD"
+python manage.py import_csv latest.csv
+```
 
-1. **🎨 Configure Django with Tailwind CSS**: Enhance the user interface using Tailwind CSS, a utility-first CSS framework.
-2. **🔍 Data Preprocessing**: Extract and preprocess relevant data attributes from the dataset for storage in MongoDB.
-3. **🛠️ Custom Commands**: Develop a custom command to import data from the CSV file into MongoDB collection.
-4. **🖥️ Views and URLs**: Implement view logic and define URL patterns to handle user requests and responses.
-5. **✅ Unit Testing with Pytest**: Write comprehensive unit tests using Pytest to ensure code functionality and reliability.
-6. **🎨 UI/UX Refinement**: Continuously refine the user interface and user experience to optimize usability, engagement, and responsiveness across various devices and screen sizes.
+San Francisco permits expire every November 15. While renewals are pending, the city's data can list no `APPROVED` permits at all (true in December 2026), and then Near My Location finds nothing. Name search and the details pages still work. The bundled 2024 snapshot has 131 approved trucks with valid coordinates.
 
-## 🚀 Things to Improve
+## Tests
 
-- **🔧 GitHub Action Workflow**: Address issues related to setting up GitHub Action workflows, particularly regarding database connectivity with MongoDB Atlas.
-- 🐳 **Containerization with Docker**: Containerize the project using Docker to ensure consistency in development and deployment environments.
-- 🚀 **Deployment on Hosting Service**: Consider deploying the containerized application on a hosting service for improved scalability and availability.
-- 🗺️ **Consider using [OSRM (Open Source Routing Machine)](https://project-osrm.org/)**: Unlike the Haversine formula, which calculates distances based on spherical geometry, OSRM takes into account real-world road networks, traffic conditions, and other factors to provide precise routing and distance calculations.
+```bash
+pip install -r requirements-dev.txt
+cd food_truck_finder
+pytest
+```
 
+The tests need MongoDB. They use the database from `MONGO_URL` with `_test` added to its name, and drop it at the end, so your app data is not touched. GitHub Actions runs the tests against a MongoDB container and also starts the Docker Compose stack to check that search returns results.
 
-## 📧 Contact
+## Changing the styles
 
-For questions, feedback, or collaboration opportunities, please reach out to [Wubshet Zeleke](mailto:wubezeleke@gmail.com).
+The compiled Tailwind CSS is committed, so you only need Node.js to change styles:
 
+```bash
+npm install
+npm run dev
+```
+
+## Tech stack
+
+Django 6.1, MongoDB 9 with mongoengine, Leaflet, Tailwind CSS, pytest, Docker Compose, and GitHub Actions.
+
+## Medium article
+
+I wrote about building this project in [Exploring San Francisco's Street Food Scene with Food Truck Finder](https://medium.com/@wubshet/exploring-san-franciscos-street-food-scene-with-food-truck-finder-2c2a6c05f954). The article describes the code as of March 2024, which is kept at the [`medium-article-2024`](https://github.com/wubeZ/food_truck_finder/tree/medium-article-2024) tag.
+
+Changes since then:
+
+- Updated to Django 6.1 and the current MongoDB driver, and removed unused packages.
+- Fixed Near My Location, which returned no results because the geospatial index was never created.
+- Fixed the details map, which stayed blank when a visitor blocked location access.
+- Fixed name search to match partial names in any case.
+- Added Docker Compose, a test database, and a CI workflow that needs no secrets.
+
+## License
+
+[MIT](LICENSE)
+
+## Contact
+
+Wubshet Zeleke, [wubezeleke@gmail.com](mailto:wubezeleke@gmail.com)
