@@ -6,13 +6,9 @@ from food_trucks.models import FoodTruck
 def check_coordinates(lat, long):
     return lat != 0 and long != 0 and -180 <= long <= 180 and -90 <= lat <= 90
 
-def import_csv_to_mongodb(csv_file_path):
-    # Delete the data from the Database to populate it again
-    documents = FoodTruck.objects
-    for doc in documents:
-        doc.delete()
-    
-    with open(csv_file_path, 'r') as file:
+def read_food_trucks(csv_file_path):
+    food_trucks = []
+    with open(csv_file_path, 'r', encoding='utf-8') as file:
         reader = csv.DictReader(file)
         for row in reader:
             latitude = float(row["Latitude"])
@@ -37,7 +33,7 @@ def import_csv_to_mongodb(csv_file_path):
             
             location_data = [longitude, latitude]
             
-            food_truck_object = FoodTruck(
+            food_trucks.append(FoodTruck(
                 name = row["Applicant"],
                 facility_type = row["FacilityType"],
                 location_description = row["LocationDescription"],
@@ -47,7 +43,14 @@ def import_csv_to_mongodb(csv_file_path):
                 food_items = food_items_list,
                 location = location_data,
                 open_hours = open_hours_dict
-            )
+            ))
+    return food_trucks
 
-            food_truck_object.save()
+def import_csv_to_mongodb(csv_file_path):
+    # Read and validate the whole file first, so a missing or broken
+    # CSV leaves the existing data in place.
+    food_trucks = read_food_trucks(csv_file_path)
 
+    FoodTruck.objects.delete()
+    FoodTruck.objects.insert(food_trucks)
+    return len(food_trucks)
