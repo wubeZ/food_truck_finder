@@ -1,17 +1,20 @@
+var searchButton = document.getElementById('truck-search-button');
+var searchInput = document.getElementById('search-input');
 
+function searchTrucks() {
+    var term = searchInput.value.trim();
+    if (!term) {
+        alert("Please enter a search term");
+        return;
+    }
+    window.location.href = '/search?search=' + encodeURIComponent(term);
+}
 
-var SearchDiv = document.getElementById('truck-search-button')
-
-if (SearchDiv){
-    
-    SearchDiv.addEventListener('click', function() {
-        var searchInput = document.getElementById('search-input').value;
-        console.log(searchInput);
-        if (!searchInput) {
-            alert("Please enter a search term");
-            return;
+if (searchButton && searchInput) {
+    searchButton.addEventListener('click', searchTrucks);
+    searchInput.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter') {
+            searchTrucks();
         }
-        window.location.href = '/search?search=' + searchInput;
     });
-
-};
+}

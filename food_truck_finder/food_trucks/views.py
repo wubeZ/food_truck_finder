@@ -60,13 +60,11 @@ def index(request):
 def search(request):
     context = {}
     if request.method == 'GET':
-        truck_name = request.GET.get('search')
+        truck_name = request.GET.get('search', '').strip()
 
-        try:
-            food_trucks = FoodTruck.objects(name=truck_name)
-        except:
-            food_trucks = []
-            
+        # Case-insensitive partial match. mongoengine escapes the regex.
+        food_trucks = FoodTruck.objects(name__icontains=truck_name) if truck_name else []
+
         context = {
             "food_trucks": food_trucks
         }
