@@ -1,0 +1,35 @@
+services:
+  mongo:
+    image: mongo:9
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ ping: 1 }).ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Loads data/food-truck-data.csv into MongoDB, then exits.
+  import:
+    build: .
+    command: ["python", "manage.py", "import_csv"]
+    environment:
+      MONGO_URL: mongodb://mongo:27017/food_truck_finder
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      MONGO_URL: mongodb://mongo:27017/food_truck_finder
+      DEBUG: "false"
+      ALLOWED_HOSTS: localhost,127.0.0.1
+    depends_on:
+      import:
+        condition: service_completed_successfully
+
+volumes:
+  mongo-data:
