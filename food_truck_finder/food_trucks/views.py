@@ -45,7 +45,7 @@ def nearest_trucks(lat, lng):
     ]
 
     # Execute the aggregation pipeline
-    nearest_trucks = list(FoodTruck.objects.aggregate(*pipeline))
+    nearest_trucks = list(FoodTruck.objects.aggregate(pipeline))
 
     return nearest_trucks
 
