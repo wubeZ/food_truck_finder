@@ -1,27 +1,24 @@
 import os
+
 import mongoengine
 from dotenv import load_dotenv
 
 load_dotenv()
 
-# Global database connection instance
-db_connection = None
+DEFAULT_MONGO_URL = "mongodb://localhost:27017/food_truck_finder"
 
-def connect_to_mongodb_atlas(mongo_url):
-    global db_connection
-    if db_connection is None:
-        try:
-            # Connect to MongoDB Atlas
-            db_connection = mongoengine.connect(host=mongo_url,alias='default')
-            print("Connected to MongoDB Atlas successfully.")
-        except Exception as e:
-            print(f"Error connecting to MongoDB Atlas: {e}")
-
-    return db_connection
 
 def get_database():
-    
-    mongo_url = os.getenv("MONGO_URL")
-    
-    # Connect to MongoDB Atlas and return the database connection instance
-    return connect_to_mongodb_atlas(mongo_url)
+    """Register the default mongoengine connection.
+
+    mongoengine connects lazily, so this does not touch the network.
+    A missing or unreachable server shows up on the first query, after
+    the 5 second server selection timeout.
+    """
+    mongo_url = os.getenv("MONGO_URL") or DEFAULT_MONGO_URL
+    return mongoengine.connect(
+        host=mongo_url,
+        alias="default",
+        serverSelectionTimeoutMS=5000,
+        uuidRepresentation="standard",
+    )

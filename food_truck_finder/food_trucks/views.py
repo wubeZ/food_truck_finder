@@ -81,7 +81,8 @@ def search_by_location(request):
 
         try:
             food_trucks = nearest_trucks(lat, lng)
-        except:
+        except (TypeError, ValueError):
+            # Missing or non-numeric coordinates in the query string.
             food_trucks = []
 
         context = {

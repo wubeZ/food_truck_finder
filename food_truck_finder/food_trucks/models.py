@@ -8,7 +8,9 @@ class FoodTruck(Document):
     permit = StringField(required=True)
     status = StringField(required=True)
     food_items = ListField(StringField())
-    location = PointField(auto_index=False, required=True)
+    # PointField creates a 2dsphere index, which $geoNear in
+    # views.nearest_trucks requires.
+    location = PointField(required=True)
     open_hours = DictField()
 
     def __str__(self):
