@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:9
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.15"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Run tests
+        working-directory: food_truck_finder
+        env:
+          MONGO_URL: mongodb://localhost:27017/food_truck_finder_test
+        run: |
+          python manage.py check
+          pytest
+
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Start the stack
+        run: docker compose up --build --detach --wait
+
+      - name: Check the pages respond
+        run: |
+          curl --fail --silent --show-error http://localhost:8000/ > /dev/null
+          curl --fail --silent --show-error "http://localhost:8000/search?search=leo" | grep -q "view details"
+          curl --fail --silent --show-error "http://localhost:8000/searchByLoc?latitude=37.76&longitude=-122.419" | grep -q "view details"
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose down --volumes
