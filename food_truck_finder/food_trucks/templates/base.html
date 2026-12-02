@@ -7,8 +7,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Food Truck Finder</title>
     <link href="{% static 'src/styles.css' %}" rel="stylesheet" />
-    <script href="{% static 'js/map.js' %}"></script>
-    <script href="{% static 'js/search.js' %}"></script>
     <link
       rel="stylesheet"
       href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
@@ -84,10 +82,10 @@
         <p class="text-sm">© 2024 Food Truck Finder</p>
       </div>
     </footer>
+
+    {% block scripts %}
+    <script src="{% static 'js/map.js' %}"></script>
+    <script src="{% static 'js/search.js' %}"></script>
+    {% endblock %}
   </body>
 </html>
-
-{% block scripts %}
-<script src="{% static 'js/map.js' %}"></script>
-<script src="{% static 'js/search.js' %}"></script>
-{% endblock %}
