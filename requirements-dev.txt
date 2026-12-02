@@ -1,0 +1,4 @@
+-r requirements.txt
+pytest==9.2.0
+pytest-django==4.14.0
+pytest-mock==3.17.0
