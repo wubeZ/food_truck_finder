@@ -1,0 +1,7 @@
+.git
+.github
+.env
+design
+node_modules
+**/__pycache__
+**/staticfiles
