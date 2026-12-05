@@ -6,11 +6,11 @@ Food Truck Finder is a website that shows the food trucks and carts closest to y
 
 Under the hood it is a Django app that stores the city's permit data in MongoDB and finds the nearest trucks with a geospatial query.
 
-![Details page with the truck's food items and a map of where it parks](docs/screenshots/details.png)
+![Clicking Near My Location, seeing the six closest trucks, then opening one to see its food items and where it parks on a map](docs/demo.gif)
 
-| Home page | Trucks near you |
-| --- | --- |
-| ![Home page with location and name search](docs/screenshots/home.png) | ![Search results for the six closest trucks](docs/screenshots/nearby.png) |
+| Home page | Trucks near you | Details |
+| --- | --- | --- |
+| ![Home page with location and name search](docs/screenshots/home.png) | ![Search results for the six closest trucks](docs/screenshots/nearby.png) | ![Details page with the truck's food items and a map of where it parks](docs/screenshots/details.png) |
 
 ## Quick start
 
